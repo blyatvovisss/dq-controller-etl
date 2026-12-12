@@ -1,0 +1,17 @@
+# Пути заданы относительно этого файла, пароли берутся из окружения.
+target_url_env: DQ_TARGET_URL
+log_dir: logs
+sources:
+  - id: creditcard
+    path: data/creditcard.parquet
+    rules: rules/examples/basic.yaml
+    required_columns: [Time, Amount]
+  - id: metropt3
+    path: data/metropt3.parquet
+    rules: rules/examples/metropt.yaml
+    required_columns: [timestamp, TP2]
+  - id: nyc_tlc_jan2024
+    chunk_size: 25000
+    path: data/yellow_tripdata_2024-01.parquet
+    rules: rules/examples/nyc_tlc.yaml
+    required_columns: [tpep_pickup_datetime, tpep_dropoff_datetime, trip_distance]

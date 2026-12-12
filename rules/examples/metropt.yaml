@@ -1,0 +1,44 @@
+# Правила физической валидности телеметрии APU (MetroPT-3, UCI #791).
+# Диапазоны — физика сигналов (давление в барах, температура в °C, ток в А);
+# sigma_rule опирается на эталонный профиль (Context.baseline_stats).
+dataset: metropt
+rules:
+  - id: M_analog_notnull
+    predicate: null_check
+    params: {columns: [TP2, TP3, H1, DV_pressure, Reservoirs, Oil_temperature, Motor_current]}
+    severity: error
+    description: "Аналоговые сигналы APU не содержат NULL"
+
+  - id: M_pressure_range
+    predicate: range
+    column: TP3
+    params: {min: -1, max: 12}
+    severity: error
+    description: "Давление пневмопанели TP3 в физичном диапазоне [-1; 12] бар"
+
+  - id: M_reservoirs_range
+    predicate: range
+    column: Reservoirs
+    params: {min: -1, max: 12}
+    severity: error
+    description: "Давление ресиверов в физичном диапазоне [-1; 12] бар"
+
+  - id: M_oil_temp_range
+    predicate: range
+    column: Oil_temperature
+    params: {min: 0, max: 100}
+    severity: error
+    description: "Температура масла в физичном диапазоне [0; 100] °C"
+
+  - id: M_motor_current_range
+    predicate: range
+    column: Motor_current
+    params: {min: 0, max: 12}
+    severity: error
+    description: "Ток двигателя в физичном диапазоне [0; 12] А"
+
+  - id: M_oil_temp_sigma
+    predicate: sigma_rule
+    params: {k: 6.0, columns: [Oil_temperature]}
+    severity: warning
+    description: "Перегрев масла: отклонение от эталонного профиля более 6 сигм"

@@ -1,0 +1,40 @@
+data/
+*.db
+__pycache__/
+*.pyc
+.pytest_cache/
+ci/sample.csv
+*.egg-info/
+
+# Local editor and assistant settings
+/.claude/
+/.vscode/
+/.idea/
+
+# Local environments and build output
+/.venv/
+/venv/
+/build/
+/dist/
+/.coverage
+/htmlcov/
+/.mypy_cache/
+/.ruff_cache/
+
+# SQLite sidecar files
+*.db-shm
+*.db-wal
+*.db-journal
+
+# Local configuration, run logs and transient files
+.env
+.env.*
+!.env.example
+/logs/
+*.log
+*.tmp
+.DS_Store
+
+# Generated benchmark outputs
+/experiments/results/*
+!/experiments/results/.gitkeep

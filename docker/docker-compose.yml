@@ -1,0 +1,106 @@
+# Инфраструктура DQ-Controller: PostgreSQL (Metadata Store и приёмник),
+# Apache Kafka (брокер потокового контура, KRaft-режим — без ZooKeeper),
+# ClickHouse (источник данных для SQLConnector), Airflow (оркестратор
+# конвейера, DAG dq_pipeline: источник -> выгрузка -> ворота -> загрузка).
+#
+# Запуск:      docker compose -f docker/docker-compose.yml up -d --build
+# Проверка:    docker compose -f docker/docker-compose.yml ps
+# Airflow UI:  http://localhost:8080 (admin/admin)
+# Запуск DAG:  docker exec dq-airflow airflow dags trigger dq_pipeline
+# Остановка:   docker compose -f docker/docker-compose.yml down -v
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: dq-postgres
+    environment:
+      POSTGRES_USER: dq
+      POSTGRES_PASSWORD: dq_password
+      POSTGRES_DB: dq_metadata
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dq -d dq_metadata"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  clickhouse:
+    image: clickhouse/clickhouse-server:24.8-alpine
+    container_name: dq-clickhouse
+    environment:
+      CLICKHOUSE_USER: dq
+      CLICKHOUSE_PASSWORD: dq_password
+      CLICKHOUSE_DB: dq_demo
+    ports:
+      - "8123:8123"    # HTTP-интерфейс (используется clickhouse-sqlalchemy)
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8123/ping | grep -q Ok"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  airflow:
+    build:
+      context: ..
+      dockerfile: docker/airflow/Dockerfile
+    container_name: dq-airflow
+    depends_on:
+      postgres:
+        condition: service_healthy
+      clickhouse:
+        condition: service_healthy
+    environment:
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "true"
+      # окружение задач DAG (см. docker/airflow/pipeline/*.py)
+      DQ_SOURCE_URL: clickhouse+http://dq:dq_password@clickhouse:8123/dq_demo
+      DQ_META_URL: postgresql+psycopg://dq:dq_password@postgres:5432/dq_metadata
+      DQ_STAGING: /opt/airflow/staging
+      DQ_DATA: /opt/dq-data
+      DQ_FINAL_URL: ${DQ_FINAL_URL:-}
+      DQ_FINAL_SCHEMA: ${DQ_FINAL_SCHEMA:-}
+      DQ_FINAL_TABLE: ${DQ_FINAL_TABLE:-}
+      DQ_FINAL_MAPPING: ${DQ_FINAL_MAPPING:-}
+      DQ_RELEASE_DATASET: ${DQ_RELEASE_DATASET:-}
+    volumes:
+      - ./airflow/dags:/opt/airflow/dags
+      - ./airflow/pipeline:/opt/dq-pipeline
+      - ../data:/opt/dq-data:ro
+    ports:
+      - "8080:8080"
+    # демо-режим: SQLite + SequentialExecutor, всё в одном контейнере
+    command: >
+      bash -c "mkdir -p /opt/airflow/staging &&
+      airflow db migrate &&
+      (airflow users create --username admin --password admin --firstname DQ --lastname Admin --role Admin --email admin@example.com || true) &&
+      (airflow scheduler &) &&
+      exec airflow webserver"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:8080/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 30
+
+  kafka:
+    image: apache/kafka:3.8.1
+    container_name: dq-kafka
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_LISTENERS: INTERNAL://0.0.0.0:9092,CONTROLLER://0.0.0.0:9093,EXTERNAL://0.0.0.0:19092
+      # 127.0.0.1, а не localhost: клиенты на Windows резолвят localhost в ::1,
+      # а Docker Desktop пробрасывает порт только по IPv4.
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://127.0.0.1:19092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    ports:
+      - "19092:19092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server 127.0.0.1:9092 >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 15

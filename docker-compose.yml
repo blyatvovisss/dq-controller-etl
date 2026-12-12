@@ -1,0 +1,57 @@
+name: dq-controller
+
+x-dq-app: &dq-app
+  image: dq-controller:0.1.0-local
+  build:
+    context: .
+  environment:
+    DQ_DB_URL: ${DQ_DOCKER_DB_URL:-postgresql+psycopg://dq:dq_dev_only@postgres:5432/dq}
+    DQ_TARGET_URL: ${DQ_DOCKER_DB_URL:-postgresql+psycopg://dq:dq_dev_only@postgres:5432/dq}
+    DQ_RULES: ${DQ_RULES:-/app/rules/examples/basic.yaml}
+  volumes:
+    - ./data:/app/data:ro
+
+services:
+  postgres:
+    image: postgres:16.16-alpine@sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6
+    environment:
+      POSTGRES_DB: ${DQ_POSTGRES_DB:-dq}
+      POSTGRES_USER: ${DQ_POSTGRES_USER:-dq}
+      POSTGRES_PASSWORD: ${DQ_POSTGRES_PASSWORD:-dq_dev_only}
+    volumes:
+      - postgresql_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  migrate:
+    <<: *dq-app
+    command: ["python", "-m", "dq_controller.db", "upgrade"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  app:
+    <<: *dq-app
+    depends_on:
+      batch-smoke:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:${DQ_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  batch-smoke:
+    <<: *dq-app
+    command: ["python", "-m", "dq_controller.cli", "batch-sources", "--config", "docker/batch-smoke/config.yaml", "--batch-id", "docker-smoke-v1"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+volumes:
+  postgresql_data:

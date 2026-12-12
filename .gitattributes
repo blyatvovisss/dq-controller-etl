@@ -1,0 +1,3 @@
+# Keep versioned rules and migration checksums stable across platforms.
+rules/**/*.yaml text eol=lf
+dq_controller/db/migrations/*.sql text eol=lf

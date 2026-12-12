@@ -1,0 +1,13 @@
+# Сервис поверх Deployment dq-api: точка входа для клиентов внутри кластера
+# (ETL-джобы шлют POST /validate перед загрузкой в DWH).
+apiVersion: v1
+kind: Service
+metadata:
+  name: dq-api
+spec:
+  selector:
+    app: dq-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000

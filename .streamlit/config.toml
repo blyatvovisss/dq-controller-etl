@@ -1,0 +1,44 @@
+# Тема оформления UI DQ-Controller: светлая и тёмная,
+# палитра согласована с графиками (ui/common.py, словарь PALETTES).
+# Переключение темы — меню приложения (⋮ → Settings → Appearance).
+[theme]
+font = "sans-serif"
+baseRadius = "10px"
+buttonRadius = "8px"
+# категориальные цвета встроенных графиков Streamlit (Plotly задаётся в common.py)
+chartCategoricalColors = ["#2a78d6", "#1baf7a", "#eda100", "#008300", "#4a3aa7", "#e34948", "#e87ba4", "#eb6834"]
+
+[theme.light]
+primaryColor = "#2a78d6"
+backgroundColor = "#fcfcfb"
+secondaryBackgroundColor = "#f0efec"
+textColor = "#0b0b0b"
+linkColor = "#2a78d6"
+borderColor = "#e1e0d9"
+dataframeBorderColor = "#e1e0d9"
+dataframeHeaderBackgroundColor = "#f0efec"
+
+[theme.light.sidebar]
+backgroundColor = "#f5f4f1"
+secondaryBackgroundColor = "#eae9e4"
+
+[theme.dark]
+primaryColor = "#3987e5"
+backgroundColor = "#1a1a19"
+secondaryBackgroundColor = "#262624"
+textColor = "#ffffff"
+linkColor = "#3987e5"
+borderColor = "#2c2c2a"
+dataframeBorderColor = "#2c2c2a"
+dataframeHeaderBackgroundColor = "#262624"
+
+[theme.dark.sidebar]
+backgroundColor = "#141413"
+secondaryBackgroundColor = "#262624"
+
+[client]
+# скрыть кнопку Deploy и меню разработчика (остаются настройки и темы)
+toolbarMode = "viewer"
+
+[browser]
+gatherUsageStats = false

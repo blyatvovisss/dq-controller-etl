@@ -1,0 +1,53 @@
+# REST API DQ-Controller в Kubernetes.
+# Образ собирается из Dockerfile в корне репозитория:
+#   docker build -t dq-controller:0.1.0 .
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: dq-api
+  labels:
+    app: dq-api
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: dq-api
+  template:
+    metadata:
+      labels:
+        app: dq-api
+    spec:
+      containers:
+        - name: dq-api
+          image: dq-controller:0.1.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          env:
+            # Metadata Store: URL СУБД из секрета (см. secret.example.yaml);
+            # код не меняется — SQLAlchemy принимает SQLite/PostgreSQL/ClickHouse.
+            - name: DQ_DB_URL
+              valueFrom:
+                secretKeyRef:
+                  name: dq-secrets
+                  key: db-url
+            - name: DQ_RULES
+              value: /app/rules/examples/basic.yaml
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              cpu: "1"
+              memory: 1536Mi

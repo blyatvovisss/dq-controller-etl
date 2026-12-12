@@ -1,0 +1,8 @@
+target_url_env: DQ_TARGET_URL
+log_dir: /app/logs
+sources:
+  - id: docker_smoke
+    path: transactions.csv
+    rules: ../../rules/examples/basic.yaml
+    required_columns: [Time, Amount]
+    min_rows: 10

@@ -1,0 +1,16 @@
+dataset: nyc_tlc_jan2024
+rules:
+  - id: TLC.required
+    predicate: null_check
+    params:
+      columns: [tpep_pickup_datetime, tpep_dropoff_datetime, trip_distance]
+    severity: error
+  - id: TLC.distance
+    predicate: range
+    column: trip_distance
+    params: {min: 0}
+    severity: error
+  - id: TLC.time_order
+    predicate: chronology
+    params: {columns: [tpep_pickup_datetime, tpep_dropoff_datetime]}
+    severity: error

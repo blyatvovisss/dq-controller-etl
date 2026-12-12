@@ -1,0 +1,36 @@
+# Правила для потоковой телеметрии IoT
+# (используются в эксперименте 5 — вторая предметная область).
+dataset: iot_telemetry
+rules:
+  - id: T_sensor_notnull
+    predicate: null_check
+    params: {columns: [sensor_id, temperature, pressure]}
+    severity: error
+    description: "Ключевые каналы телеметрии присутствуют"
+
+  - id: T_temperature_range
+    predicate: range
+    column: temperature
+    params: {min: -60, max: 150}
+    severity: error
+    description: "Температура в физически допустимом диапазоне, °C"
+
+  - id: T_pressure_range
+    predicate: range
+    column: pressure
+    params: {min: 0, max: 25}
+    severity: error
+    description: "Давление в допустимом диапазоне, бар"
+
+  - id: T_humidity_range
+    predicate: range
+    column: humidity
+    params: {min: 0, max: 100}
+    severity: warning
+    description: "Относительная влажность 0-100 %"
+
+  - id: T_vibration_sigma
+    predicate: sigma_rule
+    params: {k: 6.0, columns: [vibration, temperature, pressure]}
+    severity: warning
+    description: "Отклонение каналов от эталонного профиля более 6 сигм"

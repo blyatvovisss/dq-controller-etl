@@ -1,0 +1,40 @@
+# Регламентный контроль качества: CronJob ежечасно прогоняет качественные
+# ворота по свежему батчу; ненулевой exit-код cli.gate делает Job failed —
+# это видно в мониторинге кластера и алертах.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dq-gate
+spec:
+  schedule: "0 * * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: dq-gate
+              image: dq-controller:0.1.0
+              imagePullPolicy: IfNotPresent
+              command:
+                - python
+                - -m
+                - dq_controller.cli
+                - gate
+                - --data
+                - /data/batch.parquet        # свежий батч кладёт сюда ETL
+                - --rules
+                - /app/rules/examples/basic.yaml
+                - --min-validity
+                - "0.95"
+                - --junit
+                - /data/dq-report.xml
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: dq-data

@@ -1,0 +1,21 @@
+# Базовые детерминированные правила для набора транзакций.
+dataset: transactions
+rules:
+  - id: R_time_amount_notnull
+    predicate: null_check
+    params: {columns: [Time, Amount]}
+    severity: error
+    description: "Обязательные поля Time и Amount не содержат NULL"
+
+  - id: R_amount_range
+    predicate: range
+    column: Amount
+    params: {min: 0, max: 99999}
+    severity: error
+    description: "Сумма транзакции в допустимом диапазоне [0; 99999]"
+
+  - id: R_amount_sigma
+    predicate: sigma_rule
+    params: {k: 6.0, columns: [Amount]}
+    severity: warning
+    description: "Отклонение суммы от профиля эталона более 6 сигм"

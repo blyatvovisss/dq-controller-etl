@@ -1,0 +1,36 @@
+# Правила для клиентского справочника с PII-полями
+# и категориальными доменами.
+dataset: customers
+rules:
+  - id: C_id_unique
+    predicate: unique
+    column: customer_id
+    severity: critical
+    description: "Идентификатор клиента уникален"
+
+  - id: C_id_notnull
+    predicate: null_check
+    params: {columns: [customer_id]}
+    severity: critical
+    description: "Идентификатор клиента обязателен"
+
+  - id: C_email_format
+    predicate: regex
+    column: email
+    params: {pattern: '^[\w.+-]+@[\w-]+\.[\w.]+$'}
+    severity: error
+    description: "Корректный формат e-mail"
+
+  - id: C_segment_domain
+    predicate: allowed_values
+    column: segment
+    params: {values: [retail, premium, corporate, vip]}
+    severity: error
+    description: "Сегмент из справочника"
+
+  - id: C_age_range
+    predicate: range
+    column: age
+    params: {min: 14, max: 120}
+    severity: warning
+    description: "Возраст в правдоподобном диапазоне"
